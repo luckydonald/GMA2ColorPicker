@@ -189,3 +189,13 @@
 > ```
 > 
 
+› Fix the `gma2` mcp
+
+› Try if you can use `gma2` MCP to check the show file
+
+› Try if you can use `gma2` MCP to check the show file
+
+› try the ma2 mcp
+
+› check the other list tools too
+
