@@ -199,3 +199,5 @@
 
 › check the other list tools too
 
+› implement the plan
+
