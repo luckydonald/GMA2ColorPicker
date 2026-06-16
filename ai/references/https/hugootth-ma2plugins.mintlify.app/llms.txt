@@ -1,0 +1,19 @@
+# MA2 Plugins
+
+## Docs
+
+- [GrandMA2 Lua API](https://mintlify.wiki/HugoOtth/MA2plugins/api/grandma-api.md): Core GrandMA2 Lua API functions used throughout the MA2 Plugins
+- [Helper Functions](https://mintlify.wiki/HugoOtth/MA2plugins/api/helper-functions.md): Common utility functions used across MA2 Plugins
+- [MAtricks](https://mintlify.wiki/HugoOtth/MA2plugins/api/matricks.md): Using GrandMA2 MAtricks for timing patterns in MA2 Plugins
+- [Best Practices](https://mintlify.wiki/HugoOtth/MA2plugins/guides/best-practices.md): Best practices for developing and using MA2 plugins effectively
+- [Plugin Installation](https://mintlify.wiki/HugoOtth/MA2plugins/guides/plugin-installation.md): Complete guide to installing and importing plugins on GrandMA2
+- [Sequence Management](https://mintlify.wiki/HugoOtth/MA2plugins/guides/sequence-management.md): How plugins create and manage sequences, cues, and executors
+- [Working with Groups](https://mintlify.wiki/HugoOtth/MA2plugins/guides/working-with-groups.md): How MA2 plugins use groups for fixture selection and organization
+- [Installation](https://mintlify.wiki/HugoOtth/MA2plugins/installation.md): How to install MA2 plugins on your GrandMA2 console
+- [MA2 Plugins Documentation](https://mintlify.wiki/HugoOtth/MA2plugins/introduction.md): Professional GrandMA2 Lua plugins for lighting programmers
+- [Color Picker Update](https://mintlify.wiki/HugoOtth/MA2plugins/plugins/color-picker-update.md): Automatically generates color picker presets, sequences, and executors for fixture groups
+- [Color Sweep Update](https://mintlify.wiki/HugoOtth/MA2plugins/plugins/color-sweep-update.md): Updates delay sweep presets for color effects across fixture rows with multiple directional patterns
+- [Flyout Width](https://mintlify.wiki/HugoOtth/MA2plugins/plugins/flyout-width.md): Adjusts the width parameter of Flyout effects and related macros
+- [Pulse Generator](https://mintlify.wiki/HugoOtth/MA2plugins/plugins/pulse-generator.md): Creates dynamic pulse sequences with customizable patterns and timing
+- [Pulse Wave Generator](https://mintlify.wiki/HugoOtth/MA2plugins/plugins/pulse-wave-generator.md): Creates wave effect sequences with multiple directions and advanced group merging capabilities
+- [Quickstart](https://mintlify.wiki/HugoOtth/MA2plugins/quickstart.md): Run your first MA2 plugin with the Color Picker Update example
