@@ -207,3 +207,5 @@
 
 ❯ Summarize @ai/references/https/github.com/HugoOtth/MA2plugins/blob/3430091d6726dcb00915cdb6179c60eae7e9a120/Color%20Picker%20Update/ColorPickerUpdate.lua to `ai/references/https/github.com/HugoOtth/MA2plugins/summary.md` and also show how it's different to my approach.
 
+❯ actually, write the summary to `ai/references/huggootth-vs-mine.summary.md`
+
