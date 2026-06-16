@@ -203,3 +203,5 @@
 
 ❯ Add verbose logging to @color-picker.lua
 
+❯ Add the required xml file.
+
