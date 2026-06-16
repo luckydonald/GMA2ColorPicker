@@ -18,14 +18,14 @@ DEFAULT_PREFIX = "⩼"
 # and the most common "please commit now" reminders.
 # Claude uses /skill-name, Codex $skill-name.
 SKIP_PROMPTS = {
-    "/committing-with-lplp-style",
-    "$committing-with-lplp-style",
-    "/rebase-ai-prompt-commits",
-    "$rebase-ai-prompt-commits",
+    "/commit-with-lplp-style",
+    "$commit-with-lplp-style",
     "/rename",
-    "commit", "Commit",
-    "yes commit", "commit please", "commit pls", "commit plz",
+    "commit", "Commit", "yes commit",
+    "commit please", "commit pls", "commit plz",
+    "please commit", "pls commit", "plz commit",
     "keep committing", "always commit",
+    "continue", "go on",
 }
 
 
