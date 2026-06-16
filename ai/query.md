@@ -201,3 +201,5 @@
 
 › implement the plan
 
+❯ Add verbose logging to @color-picker.lua
+

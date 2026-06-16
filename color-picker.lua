@@ -73,12 +73,25 @@ local function split_csv(value)
     return result
 end
 
+local verbose_enabled = false
+
 local function feedback(message)
     if has_gma() and type(gma.feedback) == "function" then
         gma.feedback("[ColorPicker] " .. tostring(message))
         return
     end
     print("[ColorPicker] " .. tostring(message))
+end
+
+local function verbose(message)
+    if not verbose_enabled then
+        return
+    end
+    if has_gma() and type(gma.feedback) == "function" then
+        gma.feedback("[ColorPicker:V] " .. tostring(message))
+        return
+    end
+    print("[ColorPicker:V] " .. tostring(message))
 end
 
 local function cmd(command)
@@ -98,8 +111,10 @@ local function get_object_handle(object_type, object_id)
     end
     local ok, handle = pcall(gma.show.getobj.handle, object_type .. " " .. tostring(object_id))
     if ok then
+        verbose("handle(" .. object_type .. " " .. tostring(object_id) .. ") = " .. tostring(handle))
         return handle
     end
+    verbose("handle(" .. object_type .. " " .. tostring(object_id) .. ") failed")
     return nil
 end
 
@@ -128,19 +143,24 @@ end
 
 local function get_var(key)
     if ColorPicker.adapter and ColorPicker.adapter.get_var then
-        return ColorPicker.adapter.get_var(key)
+        local v = ColorPicker.adapter.get_var(key)
+        verbose("get_var(" .. key .. ") = " .. tostring(v))
+        return v
     end
     if has_gma() and gma.show and type(gma.show.getvar) == "function" then
         local ok, value = pcall(gma.show.getvar, key)
         if ok then
+            verbose("get_var(" .. key .. ") = " .. tostring(value))
             return value
         end
     end
+    verbose("get_var(" .. key .. ") = nil")
     return nil
 end
 
 local function set_var(key, value)
     value = tostring(value or "")
+    verbose("set_var(" .. key .. ") = " .. value)
     if ColorPicker.adapter and ColorPicker.adapter.set_var then
         ColorPicker.adapter.set_var(key, value)
         return
@@ -155,6 +175,7 @@ local function set_var(key, value)
 end
 
 local function scan_pool(object_type, first_id, last_id)
+    verbose("scan_pool(" .. object_type .. ", " .. first_id .. "-" .. last_id .. ")")
     local objects = {}
     for object_id = first_id, last_id do
         local label = get_object_label(object_type, object_id)
@@ -166,12 +187,15 @@ local function scan_pool(object_type, first_id, last_id)
                 label = label,
                 key = key,
             }
+            verbose("  found " .. object_type .. " " .. object_id .. " -> " .. label .. " (key=" .. key .. ")")
         end
     end
+    verbose("scan_pool(" .. object_type .. "): " .. #objects .. " found")
     return objects
 end
 
 local function scan_bitmaps()
+    verbose("scan_bitmaps(" .. CONFIG.bitmap_start .. "-" .. CONFIG.bitmap_end .. ")")
     local bitmaps = {}
     local ponies = {}
     for object_id = CONFIG.bitmap_start, CONFIG.bitmap_end do
@@ -183,6 +207,7 @@ local function scan_bitmaps()
                 label = label,
                 key = key,
             }
+            verbose("  bitmap " .. object_id .. " -> " .. label .. " (key=" .. key .. ")")
         end
     end
 
@@ -199,11 +224,15 @@ local function scan_bitmaps()
             and not key:match("_frame$")
             and not key:match("_half$") then
             ponies[#ponies + 1] = bitmap
+            verbose("  pony: " .. key .. " (bitmap " .. bitmap.id .. ")")
         end
     end
     table.sort(ponies, function(left, right)
         return left.id < right.id
     end)
+    verbose("scan_bitmaps: " .. #ponies .. " ponies, " .. (function()
+        local n = 0; for _ in pairs(bitmaps) do n = n + 1 end; return n
+    end)() .. " total bitmaps")
     return bitmaps, ponies
 end
 
@@ -211,14 +240,17 @@ local function find_by_key_or_index(objects, value)
     local raw = trim(value)
     local as_number = tonumber(raw)
     if as_number and objects[as_number] then
+        verbose("find(" .. raw .. ") -> index match: " .. objects[as_number].label)
         return objects[as_number]
     end
     local key = normalize(raw)
     for _, object in ipairs(objects) do
         if object.key == key or tostring(object.id) == raw then
+            verbose("find(" .. raw .. ") -> key/id match: " .. object.label)
             return object
         end
     end
+    verbose("find(" .. raw .. ") -> not found")
     return nil
 end
 
@@ -343,18 +375,23 @@ local function ensure_state(show)
 end
 
 local function prepare_runtime_colors(show)
+    verbose("prepare_runtime_colors: " .. #show.fixtures .. " fixtures")
     for _, fixture in ipairs(show.fixtures) do
         local fg_id = runtime_color_id(fixture.index, "fg")
         local bg_id = runtime_color_id(fixture.index, "bg")
+        verbose("  fixture " .. fixture.label .. " -> fg Color " .. fg_id .. ", bg Color " .. bg_id)
         label_object("Color", fg_id, fixture.label .. " FG Color")
         label_object("Color", bg_id, fixture.label .. " BG Color")
 
         local fg_index = get_selected_index(fixture.index, "fg")
         local bg_index = get_selected_index(fixture.index, "bg")
+        verbose("  fg_index=" .. fg_index .. ", bg_index=" .. bg_index)
         if fg_index > 0 and show.colors[fg_index] then
+            verbose("  copy FG: Color " .. show.colors[fg_index].id .. " -> " .. fg_id)
             copy_color(show.colors[fg_index].id, fg_id)
         end
         if bg_index > 0 and show.colors[bg_index] then
+            verbose("  copy BG: Color " .. show.colors[bg_index].id .. " -> " .. bg_id)
             copy_color(show.colors[bg_index].id, bg_id)
         end
     end
@@ -366,12 +403,14 @@ local function prepare_effects(show)
         feedback("No template effects found in 001-099; skipped effect preparation")
         return
     end
+    verbose("prepare_effects: " .. #templates .. " templates, " .. #show.fixtures .. " fixtures")
     for _, fixture in ipairs(show.fixtures) do
         for _, template in ipairs(templates) do
             local runtime_id = CONFIG.effect_runtime_start + ((fixture.index - 1) * #templates) + template.index - 1
             local fg_id = runtime_color_id(fixture.index, "fg")
             local bg_id = runtime_color_id(fixture.index, "bg")
             local effect_name = template.label:gsub("^Template%s+", "")
+            verbose("  effect: " .. fixture.label .. " x " .. template.label .. " -> Effect " .. runtime_id)
             cmd("Copy Effect " .. template.id .. " At Effect " .. runtime_id .. " /o")
             label_object("Effect", runtime_id, fixture.label .. " " .. effect_name .. " Color Effect")
             cmd("Assign Group " .. fixture.id .. " At Effect " .. runtime_id)
@@ -390,14 +429,17 @@ local function create_layout_label(layout_item, x, y, w, h, label)
 end
 
 local function build_layout(show)
+    verbose("build_layout: " .. #show.fixtures .. " fixtures, " .. #show.colors .. " colors, " .. #show.ponies .. " ponies")
     cmd("Store Layout " .. CONFIG.layout_id .. " /nc")
     label_object("Layout", CONFIG.layout_id, CONFIG.layout_name)
     cmd("Delete Layout " .. CONFIG.layout_id .. ".* /nc")
 
     create_layout_label(1, 0, 0, CONFIG.label_w, 1, "All")
+    verbose("build_layout: placing header row (" .. #show.colors .. " colors)")
     for color_index, color in ipairs(show.colors) do
         local item = 10 + color_index
         local x = CONFIG.label_w + ((color_index - 1) * CONFIG.cell_w)
+        verbose("  header color " .. color_index .. ": " .. color.label .. " -> item " .. item .. " x=" .. x)
         place_layout_object(
             "Color",
             color.id,
@@ -414,6 +456,7 @@ local function build_layout(show)
 
     for fixture_index, fixture in ipairs(show.fixtures) do
         local y = fixture_index
+        verbose("build_layout: fixture row " .. fixture_index .. " '" .. fixture.label .. "' y=" .. y)
         create_layout_label(100 + fixture_index, 0, y, CONFIG.label_w, 1, fixture.label)
         for color_index, color in ipairs(show.colors) do
             local item = layout_item_for_fg(fixture.index, color_index)
@@ -505,17 +548,21 @@ end
 
 local function apply_color_to_fixture(show, fixture, color, layer)
     local old_index = get_selected_index(fixture.index, layer)
+    verbose("apply_color: " .. fixture.label .. " " .. layer:upper() .. " [" .. old_index .. "] -> " .. color.label .. " [" .. color.index .. "] (Color " .. color.id .. " -> runtime " .. runtime_color_id(fixture.index, layer) .. ")")
     set_selected_index(fixture.index, layer, color.index)
     copy_color(color.id, runtime_color_id(fixture.index, layer))
     update_cell_graphics(fixture, old_index, color.index, layer, show.colors, show.bitmaps)
 end
 
 local function apply_preset(show, preset_key)
-    local payload = get_var(STATE_PREFIX .. "PONY_" .. normalize(preset_key))
+    local var_key = STATE_PREFIX .. "PONY_" .. normalize(preset_key)
+    verbose("apply_preset: key=" .. preset_key .. " var=" .. var_key)
+    local payload = get_var(var_key)
     if not payload or payload == "" then
         feedback("Pony preset '" .. tostring(preset_key) .. "' has no stored picker state")
         return
     end
+    verbose("apply_preset: payload=" .. payload)
     local pairs = split_csv(payload)
     for fixture_index, pair in ipairs(pairs) do
         local fixture = show.fixtures[fixture_index]
@@ -534,6 +581,7 @@ local function apply_preset(show, preset_key)
 end
 
 function ColorPicker.setup_picker()
+    feedback("setup_picker start (verbose=" .. tostring(verbose_enabled) .. ")")
     local show = scan_show()
     ColorPicker.show = show
     if #show.fixtures == 0 then
@@ -551,8 +599,10 @@ function ColorPicker.setup_picker()
 end
 
 function ColorPicker.go_picker(mode, color_or_preset, fixture_name)
+    verbose("go_picker: mode=" .. tostring(mode) .. " color_or_preset=" .. tostring(color_or_preset) .. " fixture=" .. tostring(fixture_name))
     mode = normalize(mode)
     if mode == "farbe" then
+        verbose("go_picker: normalized 'farbe' -> 'color'")
         mode = "color"
     end
 
@@ -562,6 +612,7 @@ function ColorPicker.go_picker(mode, color_or_preset, fixture_name)
 
     if mode == "bg" or mode == "background" or mode == "toggle_bg" then
         local active = not get_bg_mode()
+        verbose("go_picker: bg toggle -> " .. tostring(active))
         set_bg_mode(active)
         assign_image(layout_item_for_bg_toggle(), image_id(show.bitmaps, active and "set_bg" or "set_bg_inactive", "black"))
         feedback("Background color mode " .. (active and "enabled" or "disabled"))
@@ -574,6 +625,7 @@ function ColorPicker.go_picker(mode, color_or_preset, fixture_name)
     end
 
     if mode == "preset" then
+        verbose("go_picker: preset mode, key=" .. tostring(color_or_preset))
         apply_preset(show, color_or_preset)
         return
     end
@@ -590,7 +642,9 @@ function ColorPicker.go_picker(mode, color_or_preset, fixture_name)
     end
 
     local layer = get_bg_mode() and "bg" or "fg"
+    verbose("go_picker: color=" .. color.label .. " layer=" .. layer .. " fixture=" .. tostring(fixture_name))
     if normalize(fixture_name) == "all" then
+        verbose("go_picker: applying to all " .. #show.fixtures .. " fixtures")
         for _, fixture in ipairs(show.fixtures) do
             apply_color_to_fixture(show, fixture, color, layer)
         end
@@ -607,6 +661,11 @@ function ColorPicker.go_picker(mode, color_or_preset, fixture_name)
     feedback("Applied " .. color.label .. " to " .. fixture.label .. " as " .. layer:upper())
 end
 
+function ColorPicker.set_verbose(enabled)
+    verbose_enabled = enabled ~= false
+    feedback("Verbose logging " .. (verbose_enabled and "enabled" or "disabled"))
+end
+
 ColorPicker._test = {
     normalize = normalize,
     runtime_color_id = runtime_color_id,
@@ -621,6 +680,9 @@ _G.setup_picker = function()
 end
 _G.go_picker = function(mode, color_or_preset, fixture)
     return ColorPicker.go_picker(mode, color_or_preset, fixture)
+end
+_G.set_verbose = function(enabled)
+    return ColorPicker.set_verbose(enabled)
 end
 
 return ColorPicker
