@@ -176,7 +176,8 @@
       "Bash(python3 scripts/°base/ai/settings/sync.py:*)",
       "Bash(echo \"---\")",
       "Bash(echo ---)",
-      "Bash(echo '---')"
+      "Bash(echo '---')",
+      "Read(ai/skills/commit-with-lplp-style/SKILL.md)"
     ],
     "deny": [
       "Read(**/.env*)",
